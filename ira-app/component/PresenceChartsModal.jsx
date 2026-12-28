@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
 export default function PresenceChartsModal({
                                                 isOpen,
                                                 onClose,
@@ -190,6 +191,210 @@ export default function PresenceChartsModal({
 
 
 
+    const exportStatistiquesPDF = async () => {
+        if (chartData.length === 0) {
+            alert("Aucune statistique à exporter.");
+            return;
+        }
+
+        try {
+            const doc = new jsPDF({
+                orientation: "landscape",
+                unit: "mm",
+                format: "a4",
+            });
+
+            const pageWidth = doc.internal.pageSize.getWidth();
+            const pageHeight = doc.internal.pageSize.getHeight();
+
+            const black = [23, 23, 23];
+            const gray = [110, 110, 110];
+
+            // Chargement du logo
+            const responseLogo = await fetch("../IRA.png");
+
+            if (!responseLogo.ok) {
+                throw new Error("Impossible de charger le logo.");
+            }
+
+            const logoBlob = await responseLogo.blob();
+
+            const logoData = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsDataURL(logoBlob);
+            });
+
+            // Logo à gauche
+            doc.addImage(logoData, "PNG", 14, 10, 32, 34);
+
+            // En-tête centré
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(20);
+            doc.setTextColor(...black);
+
+            doc.text(
+                "GESTION DU PERSONNEL",
+                pageWidth / 2,
+                19,
+                { align: "center" }
+            );
+
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(12);
+            doc.setTextColor(...gray);
+
+            doc.text(
+                "STATISTIQUES DES PRÉSENCES",
+                pageWidth / 2,
+                27,
+                { align: "center" }
+            );
+
+            doc.setFontSize(10);
+
+            const monthLabel =
+                `${monthNames[selectedMonthNumber - 1]} ${selectedYear}`;
+
+            doc.text(
+                `Période : ${monthLabel}`,
+                pageWidth / 2,
+                35,
+                { align: "center" }
+            );
+
+            doc.setFontSize(9);
+
+            doc.text(
+                `Nombre d'agents : ${chartData.length}`,
+                pageWidth / 2,
+                41,
+                { align: "center" }
+            );
+
+            doc.text(
+                `Date d'édition : ${new Date().toLocaleDateString("fr-FR")}`,
+                pageWidth / 2,
+                46,
+                { align: "center" }
+            );
+
+            // Données du tableau
+            const rows = chartData.map((agent) => [
+                agent.name || "Agent inconnu",
+                agent.totalDays,
+                agent.workingDays,
+                agent.retardsAbsences,
+            ]);
+
+            // Tableau PDF
+            autoTable(doc, {
+                startY: 54,
+
+                head: [[
+                    "Agent",
+                    "Jours du mois",
+                    "Jours ouvrables",
+                    "Retards + absences",
+                ]],
+
+                body: rows,
+
+                theme: "grid",
+                tableWidth: 190,
+
+                styles: {
+                    font: "helvetica",
+                    fontSize: 10,
+                    cellPadding: 5,
+                    overflow: "linebreak",
+                    valign: "middle",
+                    halign: "center",
+                    textColor: [50, 50, 50],
+                    lineColor: [220, 220, 220],
+                    lineWidth: 0.2,
+                },
+
+                headStyles: {
+                    fillColor: black,
+                    textColor: [255, 255, 255],
+                    fontStyle: "bold",
+                    halign: "center",
+                    valign: "middle",
+                },
+
+                alternateRowStyles: {
+                    fillColor: [245, 246, 248],
+                },
+
+                columnStyles: {
+                    0: { cellWidth: 70, halign: "left" },
+                    1: { cellWidth: 35 },
+                    2: { cellWidth: 40 },
+                    3: { cellWidth: 45 },
+                },
+
+                margin: {
+                    left: (pageWidth - 190) / 2,
+                    right: (pageWidth - 190) / 2,
+                    bottom: 20,
+                },
+
+                didDrawPage: () => {
+                    const pageNumber =
+                        doc.internal.getCurrentPageInfo().pageNumber;
+
+                    const totalPages = doc.internal.getNumberOfPages();
+
+                    // Pied de page
+                    doc.setDrawColor(220, 220, 220);
+
+                    doc.line(
+                        14,
+                        pageHeight - 14,
+                        pageWidth - 14,
+                        pageHeight - 14
+                    );
+
+                    doc.setFont("helvetica", "normal");
+                    doc.setFontSize(8);
+                    doc.setTextColor(130, 130, 130);
+
+                    doc.text(
+                        "PresenceHub - Statistiques des présences",
+                        14,
+                        pageHeight - 8
+                    );
+
+                    doc.text(
+                        `Page ${pageNumber} / ${totalPages}`,
+                        pageWidth - 14,
+                        pageHeight - 8,
+                        { align: "right" }
+                    );
+                },
+            });
+
+            // Exportation
+            const dateExport = new Date().toISOString().slice(0, 10);
+
+            doc.save(
+                `PresenceHub_Statistiques_${selectedYear}-${String(selectedMonthNumber).padStart(2, "0")}_${dateExport}.pdf`
+            );
+
+        } catch (error) {
+            console.error(
+                "Erreur lors de la génération du PDF :",
+                error
+            );
+
+            alert("Impossible de générer le PDF. Vérifiez notamment le logo.");
+        }
+    };
+
+
+
     return (
         <div className="fixed inset-0 z-[100] bg-gray-950/80 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
 
@@ -208,12 +413,26 @@ export default function PresenceChartsModal({
                         </p>
                     </div>
 
-                    <button
-                        onClick={onClose}
-                        className="w-10 h-10 rounded-xl bg-gray-100 hover:bg-red-50 hover:text-red-600 text-gray-600 text-xl transition"
-                    >
-                        ✕
-                    </button>
+
+                    <div className="flex items-center gap-2">
+
+                        <button
+                            onClick={exportStatistiquesPDF}
+                            disabled={chartData.length === 0}
+                            className="px-4 py-2.5 bg-black hover:bg-gray-800 text-white text-xs font-semibold rounded-xl transition disabled:opacity-40"
+                        >
+                            ↓ Exporter PDF
+                        </button>
+
+                        <button
+                            onClick={onClose}
+                            className="w-10 h-10 rounded-xl bg-gray-100 hover:bg-red-50 hover:text-red-600 text-gray-600 text-xl transition"
+                        >
+                            ✕
+                        </button>
+
+                    </div>
+
                 </div>
 
                 {/* FILTRES */}

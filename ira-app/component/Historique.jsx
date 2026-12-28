@@ -3,6 +3,8 @@
 
 import {useEffect, useState} from "react";
 import axios from "axios";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
 
 const initialHistory = [
     { id: 1, agent: "Jean Martin", date: "2026-11-29", arrivee: "07:45", depart: "16:05", statut: "PRESENT" },
@@ -389,15 +391,220 @@ export default function PresenceHistory() {
         return () => clearInterval(interval);
     }, []);
 
+
+    const exportHistoriquePDF = async () => {
+        if (filtered.length === 0) {
+            alert("Aucun enregistrement à exporter.");
+            return;
+        }
+
+        try {
+            const doc = new jsPDF({
+                orientation: "landscape",
+                unit: "mm",
+                format: "a4",
+            });
+
+            const pageWidth = doc.internal.pageSize.getWidth();
+            const pageHeight = doc.internal.pageSize.getHeight();
+
+            const black = [23, 23, 23];
+            const gray = [110, 110, 110];
+
+            // Chargement du logo
+            const responseLogo = await fetch("/IRA.png");
+
+            if (!responseLogo.ok) {
+                throw new Error("Impossible de charger le logo.");
+            }
+
+            const logoBlob = await responseLogo.blob();
+
+            const logoData = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsDataURL(logoBlob);
+            });
+
+            // Logo à gauche
+            doc.addImage(logoData, "PNG", 14, 10, 32, 34);
+
+            // Titre principal centré
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(20);
+            doc.setTextColor(...black);
+
+            doc.text(
+                "GESTION DU PERSONNEL",
+                pageWidth / 2,
+                19,
+                { align: "center" }
+            );
+
+            // Sous-titres centrés
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(12);
+            doc.setTextColor(...gray);
+
+            doc.text(
+                "HISTORIQUE DES PRÉSENCES",
+                pageWidth / 2,
+                27,
+                { align: "center" }
+            );
+
+            doc.setFontSize(9);
+
+            doc.text(
+                date ? `Journée du ${formatDate(date)}` : "Registre général des présences",
+                pageWidth / 2,
+                35,
+                { align: "center" }
+            );
+
+            doc.text(
+                `Nombre d'enregistrements : ${filtered.length}`,
+                pageWidth / 2,
+                41,
+                { align: "center" }
+            );
+
+            doc.text(
+                `Date d'édition : ${new Date().toLocaleDateString("fr-FR")}`,
+                pageWidth / 2,
+                46,
+                { align: "center" }
+            );
+
+            // Données du tableau
+            const rows = filtered.map((item) => [
+                item.agent || "Agent inconnu",
+                item.date_jour ? formatDate(item.date_jour) : "-",
+                item.heure_arrivee
+                    ? String(item.heure_arrivee).slice(0, 5)
+                    : "--",
+                item.heure_fin
+                    ? String(item.heure_fin).slice(0, 5)
+                    : "--",
+                item.statut || "-",
+            ]);
+
+            // Tableau centré
+            autoTable(doc, {
+                startY: 54,
+
+                head: [[
+                    "Agent",
+                    "Date",
+                    "Heure d'arrivée",
+                    "Heure de départ",
+                    "Statut",
+                ]],
+
+                body: rows,
+
+                theme: "grid",
+                tableWidth: 180,
+
+                styles: {
+                    font: "helvetica",
+                    fontSize: 9,
+                    cellPadding: 4,
+                    overflow: "linebreak",
+                    valign: "middle",
+                    halign: "center",
+                    textColor: [50, 50, 50],
+                    lineColor: [220, 220, 220],
+                    lineWidth: 0.2,
+                },
+
+                headStyles: {
+                    fillColor: black,
+                    textColor: [255, 255, 255],
+                    fontStyle: "bold",
+                    halign: "center",
+                    valign: "middle",
+                },
+
+                alternateRowStyles: {
+                    fillColor: [245, 246, 248],
+                },
+
+                columnStyles: {
+                    0: { cellWidth: 50 },
+                    1: { cellWidth: 38 },
+                    2: { cellWidth: 30 },
+                    3: { cellWidth: 30 },
+                    4: { cellWidth: 32 },
+                },
+
+                margin: {
+                    left: (pageWidth - 180) / 2,
+                    right: (pageWidth - 180) / 2,
+                    bottom: 20,
+                },
+
+                didDrawPage: () => {
+                    const pageNumber =
+                        doc.internal.getCurrentPageInfo().pageNumber;
+
+                    const totalPages = doc.internal.getNumberOfPages();
+
+                    // Ligne du pied de page
+                    doc.setDrawColor(220, 220, 220);
+                    doc.line(
+                        14,
+                        pageHeight - 14,
+                        pageWidth - 14,
+                        pageHeight - 14
+                    );
+
+                    doc.setFont("helvetica", "normal");
+                    doc.setFontSize(8);
+                    doc.setTextColor(130, 130, 130);
+
+                    doc.text(
+                        "IRAHub - Historique des présences",
+                        14,
+                        pageHeight - 8
+                    );
+
+                    doc.text(
+                        `Page ${pageNumber} / ${totalPages}`,
+                        pageWidth - 14,
+                        pageHeight - 8,
+                        { align: "right" }
+                    );
+                },
+            });
+
+            // Nom du fichier
+            const dateExport = new Date().toISOString().slice(0, 10);
+
+            doc.save(`PresenceHub_Historique_${date || dateExport}.pdf`);
+
+        } catch (error) {
+            console.error(
+                "Erreur lors de la génération du PDF :",
+                error
+            );
+
+            alert("Impossible de générer le PDF. Vérifiez notamment le logo.");
+        }
+    };
+
+
+
     return (
         <div className="space-y-6">
 
             {/* EN-TÊTE */}
             <div className="flex flex-wrap justify-between items-center gap-4">
                 <div>
-                    <h3 className="text-lg font-bold text-gray-900">
-                        Historique des présences
-                    </h3>
+                    {/*<h3 className="text-lg font-bold text-gray-900">*/}
+                    {/*    Historique des présences*/}
+                    {/*</h3>*/}
 
                     <p className="text-sm text-gray-500 mt-1">
                         Consultez et suivez les présences quotidiennes de vos agents.
@@ -405,7 +612,7 @@ export default function PresenceHistory() {
                 </div>
 
                 <button
-                    onClick={exportCSV}
+                    onClick={exportHistoriquePDF}
                     disabled={filtered.length === 0}
                     className="bg-black text-white px-5 py-3 rounded-xl text-sm font-semibold hover:bg-gray-800 active:scale-[0.98] transition disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
                 >

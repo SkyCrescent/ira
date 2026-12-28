@@ -468,9 +468,9 @@ export default function PermissionList() {
             {/* En-tête */}
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div>
-                    <h3 className="text-xl font-bold text-gray-900">
-                        Gestion des permissions
-                    </h3>
+                    {/*<h3 className="text-xl font-bold text-gray-900">*/}
+                    {/*    Gestion des permissions*/}
+                    {/*</h3>*/}
                     <p className="text-sm text-gray-500 mt-1">
                         Consultez et traitez les demandes des agents.
                     </p>

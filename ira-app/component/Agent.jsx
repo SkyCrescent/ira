@@ -75,7 +75,7 @@ export default function AgentList() {
             const gray = [110, 110, 110];
 
             // Chargement du logo
-            const responseLogo = await fetch("../IMG_2239.jpg");
+            const responseLogo = await fetch("../IRA.png");
 
             if (!responseLogo.ok) {
                 throw new Error("Impossible de charger le logo PresenceHub.");
@@ -99,7 +99,7 @@ export default function AgentList() {
                 14,
                 10,
                 32,
-                20
+                34
             );
 
             // Titre principal centré
@@ -108,23 +108,23 @@ export default function AgentList() {
             doc.setTextColor(...black);
 
             doc.text(
-                "PRESENCEHUB",
+                "GESTION DU PERSONNEL",
                 pageWidth / 2,
                 19,
                 { align: "center" }
             );
 
-            // Sous-titre centré
-            doc.setFont("helvetica", "normal");
-            doc.setFontSize(12);
-            doc.setTextColor(...gray);
-
-            doc.text(
-                "GESTION DU PERSONNEL",
-                pageWidth / 2,
-                26,
-                { align: "center" }
-            );
+            // // Sous-titre centré
+            // doc.setFont("helvetica", "normal");
+            // doc.setFontSize(12);
+            // doc.setTextColor(...gray);
+            //
+            // doc.text(
+            //     "GESTION DU PERSONNEL",
+            //     pageWidth / 2,
+            //     26,
+            //     { align: "center" }
+            // );
 
             // Informations secondaires centrées
             doc.setFontSize(9);
@@ -234,7 +234,7 @@ export default function AgentList() {
                     doc.setTextColor(130, 130, 130);
 
                     doc.text(
-                        "PresenceHub - Gestion du personnel",
+                        "Gestion du personnel",
                         14,
                         pageHeight - 8
                     );
@@ -250,7 +250,7 @@ export default function AgentList() {
 
             // Exportation
             doc.save(
-                `PresenceHub_Agents_${new Date().toISOString().slice(0, 10)}.pdf`
+                `IRAHub_Agents_${new Date().toISOString().slice(0, 10)}.pdf`
             );
 
         } catch (error) {
