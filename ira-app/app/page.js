@@ -68,7 +68,7 @@ export default function Home() {
                     <span className="text-black font-bold text-lg">P</span>
                   </div>
                   <span className="font-semibold text-lg">
-                  PresenceHub
+                  IRAHub
                 </span>
                 </div>
 
@@ -113,7 +113,7 @@ export default function Home() {
                 </div>
 
                 <p className="text-gray-500 text-xs mt-8">
-                  © PresenceHub. Tous droits réservés.
+                  © IRAHub. Tous droits réservés.
                 </p>
               </div>
 
@@ -279,7 +279,7 @@ export default function Home() {
               </div>
 
               <p className="text-center text-xs text-gray-400 mt-10">
-                © PresenceHub — Gestion du personnel
+                © IRAHub — Gestion du personnel
               </p>
 
             </div>

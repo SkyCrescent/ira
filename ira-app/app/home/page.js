@@ -124,7 +124,7 @@ export default function Home() {
 
                     <div>
                         <h1 className="font-bold text-lg tracking-tight">
-                            PresenceHub
+                            IRAHub
                         </h1>
                         <p className="text-[10px] text-gray-400">
                             Gestion du personnel
